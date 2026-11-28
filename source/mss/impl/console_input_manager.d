@@ -1,6 +1,7 @@
 module mss.impl.console_input_manager;
 
 import mss.core.component : InputManager;
+import mss.core.error : MssException;
 import mss.core.matrix;
 import mss.core.weight : ComponentModel;
 import std.stdio : readfln, write, writeln;
@@ -14,9 +15,21 @@ class ConsoleInputManager : InputManager
 
     override string readLine(const string prompt)
     {
-        write(prompt);
         string result;
-        readfln("%s", result);
+        while (true)
+        {
+            write(prompt);
+            readfln("%s", &result);
+            try
+            {
+                MatrixRules.checkName(result);
+                break;
+            }
+            catch (MssException e)
+            {
+                writeln(e.msg);
+            }
+        }
         return result;
     }
 

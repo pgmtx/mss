@@ -12,7 +12,7 @@ class InvalidPlanException : MssException
 
     static InvalidPlanException unavailableReference()
     {
-        return new InvalidPlanException(ErrorCode.Err08, "référence indisponible");
+        return new InvalidPlanException(ErrorCode.Err08, "reference indisponible");
     }
 
     static InvalidPlanException invalidEntriesKind()

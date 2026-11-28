@@ -5,126 +5,18 @@ import mss.execution;
 import mss.impl : StandardComponentFactory;
 import mss.session;
 import std.format : format;
+import std.process : spawnShell, wait;
 
 void createPlan(InputManager input, OutputController output, ref TestPlan[] plans)
 {
+    output.showMessage("=== Creation du plan ===\n");
     const name = input.readLine("Nom du plan : ");
-    if (name.length == 0)
-    {
-        output.showMessage("Le nom ne peut pas etre vide.\n");
-        return;
-    }
-
     auto plan = new TestPlan(name);
 
     try
     {
-        bool addAnotherMatrix = true;
-        while (addAnotherMatrix)
-        {
-            const matrixName = input.readLine("Nom de la matrice : ");
-            output.showMessage("\nMode : 1. Manuel  2. CSV  3. Aleatoire\n");
-            const modeChoice = input.readInt("Choix : ", 1, 3);
-
-            Matrix matrix;
-            AcquisitionMode mode;
-            string source;
-
-            if (modeChoice == 2)
-            {
-                mode = AcquisitionMode.csv;
-                source = input.readLine("Chemin du fichier CSV : ");
-                matrix = input.readCsv(source);
-            }
-            else
-            {
-                output.showMessage("\nTaille : 1. 2x2  2. 4x4  3. 8x8  4. 16x16\n");
-                const sizeChoice = input.readInt("Choix : ", 1, 4);
-
-                MatrixSize size;
-                switch (sizeChoice)
-                {
-                case 1:
-                    size = MatrixSize.s2;
-                    break;
-                case 2:
-                    size = MatrixSize.s4;
-                    break;
-                case 3:
-                    size = MatrixSize.s8;
-                    break;
-                default:
-                    size = MatrixSize.s16;
-                    break;
-                }
-
-                if (modeChoice == 1)
-                {
-                    mode = AcquisitionMode.manual;
-                    source = "console";
-                    matrix = input.enterMatrix(size);
-                }
-                else
-                {
-                    mode = AcquisitionMode.random;
-                    source = "aleatoire";
-                    matrix = input.generateRandom(size);
-                }
-            }
-
-            plan.addInput(new InputMatrix(matrixName, matrix, mode, source));
-            addAnotherMatrix = input.readInt("Ajouter une autre matrice ? 1. Oui  0. Non : ",
-                    0, 1) == 1;
-        }
-
-        bool addAnotherStep = true;
-        int position = 1;
-
-        while (addAnotherStep)
-        {
-            output.showMessage("\nOperation : 1. Addition  2. Soustraction  3. Multiplication\n"
-                    ~ "            4. Rotation  5. Somme\n");
-            const operationChoice = input.readInt("Choix : ", 1, 5);
-
-            OperationType operation;
-            switch (operationChoice)
-            {
-            case 1:
-                operation = OperationType.addition;
-                break;
-            case 2:
-                operation = OperationType.substraction;
-                break;
-            case 3:
-                operation = OperationType.multiplication;
-                break;
-            case 4:
-                operation = OperationType.rotation;
-                break;
-            default:
-                operation = OperationType.sum;
-                break;
-            }
-
-            string[] inputNames;
-            const arity = getArity(operation);
-            if (arity == 1)
-            {
-                inputNames ~= input.readLine("Nom de l'entree : ");
-            }
-            else
-            {
-                inputNames ~= input.readLine("Nom de la premiere entree : ");
-                inputNames ~= input.readLine("Nom de la deuxieme entree : ");
-            }
-
-            const resultName = input.readLine("Nom du resultat : ");
-            plan.addStep(new PlanStep(position, operation, inputNames, resultName));
-            ++position;
-
-            addAnotherStep = input.readInt("Ajouter une autre etape ? 1. Oui  0. Non : ", 0, 1) == 1;
-        }
-
+        manageMatrices(input, output, plan);
+        managePlanSteps(input, output, plan);
         PlanValidator.validate(plan);
     }
     catch (MssException e)
@@ -136,6 +28,140 @@ void createPlan(InputManager input, OutputController output, ref TestPlan[] plan
 
     plans ~= plan;
     output.showMessage("Plan cree.\n");
+}
+
+private void manageMatrices(InputManager input, OutputController output, TestPlan plan)
+{
+    import std.algorithm : canFind;
+
+    bool addAnotherMatrix = true;
+    string[] matrixNames;
+
+    while (addAnotherMatrix)
+    {
+        string matrixName;
+        while (matrixName == "")
+        {
+            matrixName = input.readLine("Nom de la matrice : ");
+            if (matrixNames.canFind(matrixName))
+            {
+                output.showMessage("Erreur : la matrice " ~ matrixName ~ " existe deja\n");
+                matrixName = "";
+            }
+        }
+
+        output.showMessage("\nMode : 1. Manuel  2. CSV  3. Aleatoire\n");
+        const modeChoice = input.readInt("Choix : ", 1, 3);
+
+        Matrix matrix;
+        AcquisitionMode mode;
+        string source;
+
+        if (modeChoice == 2)
+        {
+            mode = AcquisitionMode.csv;
+            source = input.readLine("Chemin du fichier CSV : ");
+            matrix = input.readCsv(source);
+        }
+        else
+        {
+            output.showMessage("\nTaille : 1. 2x2  2. 4x4  3. 8x8  4. 16x16\n");
+            const sizeChoice = input.readInt("Choix : ", 1, 4);
+            spawnShell("cls").wait;
+
+            MatrixSize size;
+            switch (sizeChoice)
+            {
+            case 1:
+                size = MatrixSize.s2;
+                break;
+            case 2:
+                size = MatrixSize.s4;
+                break;
+            case 3:
+                size = MatrixSize.s8;
+                break;
+            default:
+                size = MatrixSize.s16;
+                break;
+            }
+
+            if (modeChoice == 1)
+            {
+                mode = AcquisitionMode.manual;
+                source = "console";
+                matrix = input.enterMatrix(size);
+            }
+            else
+            {
+                mode = AcquisitionMode.random;
+                source = "aleatoire";
+                matrix = input.generateRandom(size);
+            }
+        }
+
+        plan.addInput(new InputMatrix(matrixName, matrix, mode, source));
+        addAnotherMatrix = input.readInt("Ajouter une autre matrice ? 1. Oui  0. Non : ", 0, 1) == 1;
+        if (addAnotherMatrix)
+        {
+            matrixNames ~= matrixName;
+            spawnShell("cls").wait;
+        }
+    }
+
+}
+
+private void managePlanSteps(InputManager input, OutputController output, TestPlan plan)
+{
+    bool addAnotherStep = true;
+    int position = 1;
+
+    while (addAnotherStep)
+    {
+        output.showMessage(
+                "\nOperation : 1. Addition  2. Soustraction  3. Multiplication\n"
+                ~ "            4. Rotation  5. Somme\n");
+        const operationChoice = input.readInt("Choix : ", 1, 5);
+
+        OperationType operation;
+        switch (operationChoice)
+        {
+        case 1:
+            operation = OperationType.addition;
+            break;
+        case 2:
+            operation = OperationType.substraction;
+            break;
+        case 3:
+            operation = OperationType.multiplication;
+            break;
+        case 4:
+            operation = OperationType.rotation;
+            break;
+        default:
+            operation = OperationType.sum;
+            break;
+        }
+
+        string[] inputNames;
+        const arity = getArity(operation);
+        if (arity == 1)
+        {
+            inputNames ~= input.readLine("Nom de l'entree : ");
+        }
+        else
+        {
+            inputNames ~= input.readLine("Nom de la premiere entree : ");
+            inputNames ~= input.readLine("Nom de la deuxieme entree : ");
+        }
+
+        const resultName = input.readLine("Nom du resultat : ");
+        plan.addStep(new PlanStep(position, operation, inputNames, resultName));
+        ++position;
+
+        addAnotherStep = input.readInt("Ajouter une autre etape ? 1. Oui  0. Non : ", 0, 1) == 1;
+    }
+
 }
 
 void executePlan(InputManager input, OutputController output,

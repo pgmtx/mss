@@ -1,7 +1,7 @@
 module mss.core.matrix.matrix_rules;
 
 import std.exception : enforce;
-import mss.core.error : InvalidMatrixException;
+import mss.core.error : ErrorCode, InvalidMatrixException, MssException;
 import mss.core.matrix.matrix_size;
 
 class MatrixRules
@@ -48,12 +48,20 @@ static:
     {
         import std.string : strip;
 
-        enforce(name != "", "invalid name");
         name = strip(name);
     }
 
-    void checkName(string name)
+    void checkName(ref string name)
     {
+        import std.algorithm : all, canFind;
+        import std.ascii : isDigit;
+
         normalizeName(name);
+        enforce(name != "", new MssException("le nom ne peut pas etre vide", ErrorCode.Err01));
+        enforce(!name.canFind('"'),
+                new MssException("le nom ne peut pas comporter de guillemets", ErrorCode.Err01));
+        enforce(!name.all!(isDigit),
+                new MssException("le nom ne peut pas comporter seulement des chiffres",
+                    ErrorCode.Err01));
     }
 }

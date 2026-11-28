@@ -4,6 +4,7 @@ import mss.core : ComponentCategory;
 import mss.execution;
 import mss.impl : StandardComponentFactory;
 import mss.session;
+import std.process : spawnShell, wait;
 
 void main()
 {
@@ -19,7 +20,6 @@ void main()
     bool quit = false;
     while (!quit)
     {
-        output.showMessage("----------------\n");
         output.showMessage("1. Creer un plan\n");
         output.showMessage("2. Lister les plans\n");
         output.showMessage("3. Executer un plan\n");
@@ -27,6 +27,8 @@ void main()
         output.showMessage("0. Quitter\n");
 
         const choice = input.readInt("Choix : ", 0, 4);
+        spawnShell("cls").wait;
+
         switch (choice)
         {
         case 0:

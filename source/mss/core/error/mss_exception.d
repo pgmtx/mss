@@ -6,7 +6,7 @@ class MssException : Exception
 {
     this(const string message, ErrorCode code, const string file = __FILE__, size_t line = __LINE__)
     {
-        super(message, file, line);
+        super("Erreur : " ~ message, file, line);
         _code = code;
     }
 
