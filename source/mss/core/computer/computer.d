@@ -111,6 +111,11 @@ class Computer
         _memory.writeBlock(name, position, block);
     }
 
+    bool containsMatrix(const string name)
+    {
+        return _memory.contains(name);
+    }
+
     const(Matrix) readMatrix(const string name)
     {
         return _memory.read(name);

@@ -45,26 +45,60 @@ const(Matrix) multiply(Computer computer, const string firstName,
         const string secondName, const string resultName)
 {
     import mss.core.matrix : getBlocksPerSide;
+    import std.format : format;
 
     const first = computer.readMatrix(firstName);
     const second = computer.readMatrix(secondName);
     immutable size = first.getSize();
     assert(second.getSize() == size);
 
-    computer.allocate(resultName, size);
-    foreach (position; first.getBlockPositions())
+    immutable blocksPerSide = getBlocksPerSide(size);
+    const positions = first.getBlockPositions();
+    string[] temporaryNames;
+
+    scope (exit)
     {
-        Block sum = Block(0, 0, 0, 0);
-        foreach (k; 0 .. getBlocksPerSide(size))
+        foreach (name; temporaryNames)
+        {
+            computer.free(name);
+        }
+    }
+
+    computer.allocate(resultName, size);
+    foreach (k; 0 .. blocksPerSide)
+    {
+        string tempName = format("__mss_multiply_%s_%d", resultName, k);
+        size_t suffix = 0;
+
+        while (computer.containsMatrix(tempName))
+        {
+            tempName = format("__mss_multiply_%s_%d_%d", resultName, k, suffix);
+            ++suffix;
+        }
+
+        temporaryNames ~= tempName;
+        computer.allocate(tempName, size);
+
+        foreach (position; positions)
         {
             immutable left = computer.loadBlock(firstName, BlockPosition(position.row, k));
             immutable right = computer.loadBlock(secondName, BlockPosition(k, position.column));
             immutable product = computer.multiply(left, right);
-            sum = computer.add(sum, product);
+            computer.writeBlock(tempName, position, product);
         }
-
-        computer.writeBlock(resultName, position, sum);
     }
+
+    foreach (position; positions)
+    {
+        Block acc;
+        foreach (k, tempName; temporaryNames)
+        {
+            immutable product = computer.loadBlock(tempName, position);
+            acc = (k != 0) ? computer.add(acc, product) : product;
+        }
+        computer.writeBlock(resultName, position, acc);
+    }
+
     return computer.readMatrix(resultName);
 }
 
