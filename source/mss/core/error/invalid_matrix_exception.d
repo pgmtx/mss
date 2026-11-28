@@ -17,7 +17,7 @@ class InvalidMatrixException : MssException
     {
         // dfmt off
         immutable message = format(
-            "une valeur entre %d et %d était attendue, mais la valeur entrée est %d",
+            "une valeur entre %d et %d etait attendue, mais la valeur entree est %d",
             min, max, value
         );
         // dfmt on
@@ -39,7 +39,7 @@ class InvalidMatrixException : MssException
 
         if (rows == columns)
         {
-            return "seules les matrices carrées sont prises en charge";
+            return "seules les matrices carrees sont prises en charge";
         }
 
         alias formatSize = size => format("%dx%d", size, size);
@@ -47,7 +47,7 @@ class InvalidMatrixException : MssException
         // dfmt off
         const possibleSizes = [EnumMembers!MatrixSize].map!(formatSize).join(", ");
         return format(
-            "une matrice de taille %s était attendue, mais une de taille %dx%d a été reçue",
+            "une matrice de taille %s etait attendue, mais une de taille %dx%d a ete recue",
             possibleSizes, rows, columns
         );
         // dfmt on

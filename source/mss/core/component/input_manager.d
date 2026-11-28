@@ -8,7 +8,7 @@ interface InputManager : Component
     string readLine(const string prompt);
     int readInt(const string prompt, int min, int max);
     Matrix readCsv(const string path);
-    Matrix enterMatrix(MatrixSize size);
+    Matrix enterMatrix(const string name, MatrixSize size);
     Matrix generateRandom(MatrixSize size);
     Matrix acquire(InputMatrix input);
 }

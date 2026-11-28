@@ -94,7 +94,7 @@ class ConsoleInputManager : InputManager
         return result;
     }
 
-    override Matrix enterMatrix(MatrixSize size)
+    override Matrix enterMatrix(const string name, MatrixSize size)
     {
         import std.format : format;
 
@@ -103,7 +103,7 @@ class ConsoleInputManager : InputManager
         {
             foreach (j, ref value; row)
             {
-                immutable prompt = format("M(%d,%d) = ", i + 1, j + 1);
+                immutable prompt = format("%s(%d,%d) = ", name, i + 1, j + 1);
                 value = readInt(prompt, MatrixRules.minValue, MatrixRules.maxValue);
             }
         }

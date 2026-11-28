@@ -17,12 +17,12 @@ class InvalidPlanException : MssException
 
     static InvalidPlanException invalidEntriesKind()
     {
-        return new InvalidPlanException(ErrorCode.Err09, "type d'entrées invalide");
+        return new InvalidPlanException(ErrorCode.Err09, "type d'entrees invalide");
     }
 
     static InvalidPlanException invalidEntriesCount()
     {
-        return new InvalidPlanException(ErrorCode.Err09, "nombre d'entrées invalides");
+        return new InvalidPlanException(ErrorCode.Err09, "nombre d'entrees invalides");
     }
 
     static InvalidPlanException emptyPlan()

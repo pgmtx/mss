@@ -4,6 +4,7 @@ import mss.core;
 import mss.execution;
 import mss.impl : StandardComponentFactory;
 import mss.session;
+import std.algorithm : canFind;
 import std.file : write;
 import std.format : format;
 import std.process : spawnShell, wait;
@@ -16,8 +17,8 @@ void createPlan(InputManager input, OutputController output, ref TestPlan[] plan
 
     try
     {
-        manageMatrices(input, output, plan);
-        managePlanSteps(input, output, plan);
+        const matrixNames = generateMatrices(input, output, plan);
+        managePlanSteps(input, output, plan, matrixNames);
         PlanValidator.validate(plan);
     }
     catch (MssException e)
@@ -31,10 +32,8 @@ void createPlan(InputManager input, OutputController output, ref TestPlan[] plan
     output.showMessage("Plan cree.\n");
 }
 
-private void manageMatrices(InputManager input, OutputController output, TestPlan plan)
+private string[] generateMatrices(InputManager input, OutputController output, TestPlan plan)
 {
-    import std.algorithm : canFind;
-
     bool addAnotherMatrix = true;
     string[] matrixNames;
 
@@ -91,7 +90,7 @@ private void manageMatrices(InputManager input, OutputController output, TestPla
             {
                 mode = AcquisitionMode.manual;
                 source = "console";
-                matrix = input.enterMatrix(size);
+                matrix = input.enterMatrix(matrixName, size);
             }
             else
             {
@@ -102,17 +101,20 @@ private void manageMatrices(InputManager input, OutputController output, TestPla
         }
 
         plan.addInput(new InputMatrix(matrixName, matrix, mode, source));
+        matrixNames ~= matrixName;
+
         addAnotherMatrix = input.readInt("Ajouter une autre matrice ? 1. Oui  0. Non : ", 0, 1) == 1;
         if (addAnotherMatrix)
         {
-            matrixNames ~= matrixName;
             spawnShell("cls").wait;
         }
     }
 
+    return matrixNames;
 }
 
-private void managePlanSteps(InputManager input, OutputController output, TestPlan plan)
+private void managePlanSteps(InputManager input, OutputController output,
+        TestPlan plan, const string[] matrixNames)
 {
     bool addAnotherStep = true;
     int position = 1;
@@ -146,23 +148,51 @@ private void managePlanSteps(InputManager input, OutputController output, TestPl
 
         string[] inputNames;
         const arity = getArity(operation);
+
         if (arity == 1)
         {
-            inputNames ~= input.readLine("Nom de l'entree : ");
+            inputNames ~= getMatrixName(input, output,
+                    "Nom de la matrice d'entree : ", matrixNames);
         }
         else
         {
-            inputNames ~= input.readLine("Nom de la premiere entree : ");
-            inputNames ~= input.readLine("Nom de la deuxieme entree : ");
+            inputNames ~= getMatrixName(input, output,
+                    "Nom de la premiere matrice d'entree : ", matrixNames);
+            inputNames ~= getMatrixName(input, output,
+                    "Nom de la seconde matrice d'entree : ", matrixNames);
         }
 
-        const resultName = input.readLine("Nom du resultat : ");
+        string resultName;
+        while (resultName == "")
+        {
+            resultName = input.readLine("Nom du resultat : ");
+            if (matrixNames.canFind(resultName))
+            {
+                output.showMessage("La matrice " ~ resultName ~ " existe deja\n");
+                resultName = "";
+            }
+        }
         plan.addStep(new PlanStep(position, operation, inputNames, resultName));
         ++position;
 
         addAnotherStep = input.readInt("Ajouter une autre etape ? 1. Oui  0. Non : ", 0, 1) == 1;
     }
+}
 
+string getMatrixName(InputManager input, OutputController output,
+        const string prompt, const string[] matrixNames)
+{
+    string name;
+    while (name == "")
+    {
+        name = input.readLine(prompt);
+        if (!matrixNames.canFind(name))
+        {
+            output.showMessage("Matrice " ~ name ~ " introuvable\n");
+            name = "";
+        }
+    }
+    return name;
 }
 
 void executePlan(InputManager input, OutputController output, StandardComponentFactory factory,
