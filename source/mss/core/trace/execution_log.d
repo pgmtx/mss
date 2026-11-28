@@ -47,10 +47,18 @@ class ExecutionLog
         SubTotal[Action] result;
         foreach (entry; _entries)
         {
-            // On utilise require pour ajouter une entrée dans la map, car l'assignation
-            // `result[entry.action] = ...` ne fonctionne pas pour une structure immuable.
-            result.require(entry.action, SubTotal(entry.action,
-                    entry.component, entry.number, entry.weight, entry.total));
+            if (entry.action in result)
+            {
+                auto subtotal = result[entry.action];
+                subtotal.count++;
+                subtotal.amount += entry.weight;
+                result[entry.action] = subtotal;
+            }
+            else
+            {
+                result[entry.action] = SubTotal(entry.action,
+                        entry.component, 1, entry.weight, entry.weight);
+            }
         }
         return result;
     }

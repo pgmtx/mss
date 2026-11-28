@@ -3,6 +3,9 @@ module mss.execution.test_plan;
 import mss.core.matrix : InputMatrix;
 import mss.execution.plan_step;
 import mss.execution.plan_state;
+import mss.execution.operation_type : OperationType;
+import mss.core.matrix : AcquisitionMode, Matrix, MatrixRules;
+import std.random : uniform;
 
 class TestPlan
 {
@@ -36,18 +39,70 @@ class TestPlan
 
     InputMatrix[] unusedInputs() const
     {
-        // placeholder
-        return [];
+        bool[string] used;
+        foreach (step; _steps)
+        {
+            foreach (name; step.getInputNames())
+            {
+                used[name] = true;
+            }
+        }
+
+        InputMatrix[] result;
+        foreach (input; _inputs)
+        {
+            if (input.getName() !in used)
+            {
+                result ~= input;
+            }
+        }
+        return result;
     }
 
     void redraw()
     {
-        // placeholder
+        InputMatrix[] inputs;
+        foreach (input; _inputs)
+        {
+            if (input.getMode() == AcquisitionMode.random)
+            {
+                immutable size = input.getSize();
+                auto values = new long[][](size, size);
+                foreach (ref row; values)
+                {
+                    foreach (ref value; row)
+                    {
+                        value = uniform(MatrixRules.minValue, MatrixRules.maxValue + 1);
+                    }
+                }
+                inputs ~= input.withValues(Matrix.of(values));
+            }
+            else
+            {
+                inputs ~= input;
+            }
+        }
+        _inputs = inputs;
+        touch();
     }
 
-    void copyAs()
+    TestPlan copyAs(const string name)
     {
-        // placeholder
+        auto copy = new TestPlan(name);
+        foreach (input; _inputs)
+        {
+            copy.addInput(input);
+        }
+        foreach (step; _steps)
+        {
+            copy.addStep(step);
+        }
+        return copy;
+    }
+
+    TestPlan copyAs()
+    {
+        return copyAs(_name ~ " (copie)");
     }
 
     string getName() const pure nothrow
@@ -91,4 +146,22 @@ private T[] deepCopyArray(T)(const T[] values)
         result ~= value;
     }
     return result;
+}
+
+unittest
+{
+    auto plan = new TestPlan("Original");
+    plan.addInput(new InputMatrix("A", Matrix.of([[1, 2], [3, 4]]),
+            AcquisitionMode.manual, "console"));
+    plan.addInput(new InputMatrix("B", Matrix.of([[5, 6], [7, 8]]),
+            AcquisitionMode.manual, "console"));
+    plan.addStep(new PlanStep(1, OperationType.sum, ["A"], "total"));
+
+    assert(plan.unusedInputs().length == 1);
+    assert(plan.unusedInputs()[0].getName() == "B");
+
+    auto copy = plan.copyAs("Copie");
+    assert(copy.getName() == "Copie");
+    assert(copy.getInputs().length == 2);
+    assert(copy.getSteps().length == 1);
 }
