@@ -252,15 +252,27 @@ void compareResults(InputManager input, OutputController output, RunResult[] res
 
     auto comparison = Comparison(comparable);
     const ranking = comparison.ranking();
+    size_t rank = 0;
+    long previousCost = 0;
 
     output.showMessage("Classement par cout croissant :\n");
     // dfmt off
     foreach (i, result; ranking)
     {
+        const cost = result.getLog().getTotal();
+        if (i == 0 || cost != previousCost)
+        {
+            rank = i + 1;
+        }
+
         output.showMessage(format(
-            "%d. cout %d | %s\n",
-            i+1, result.getLog().getTotal(), statusName(result.getStatus())
+            "%d. %s | cout %d\n",
+            rank,
+            result.getComputerName(),
+            cost
         ));
+
+        previousCost = cost;
     }
 
     foreach (group; comparison.ties())

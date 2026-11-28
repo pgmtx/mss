@@ -61,7 +61,13 @@ class PlanRunner
                 case OperationType.sum:
                     const result = sum(computer, names[0], resultName);
                     compliant = _matches(step, result) && compliant;
+                    computer.showScalar(resultName, result);
                     break;
+                }
+
+                if (step.getOperation() != OperationType.sum)
+                {
+                    computer.showMatrix(resultName);
                 }
 
                 lastCompletedStep = step.getPosition();
