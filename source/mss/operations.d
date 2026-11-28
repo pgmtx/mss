@@ -221,13 +221,7 @@ const(Matrix) rotate(Computer computer, const string matrixName, const string re
 
     if (matrixName != resultName)
     {
-        computer.allocate(resultName, matrix.getSize());
-
-        foreach (position; matrix.getBlockPositions())
-        {
-            immutable block = computer.loadBlock(matrixName, position);
-            computer.writeBlock(resultName, position, block);
-        }
+        computer.copyMatrix(matrixName, resultName);
     }
 
     immutable blocksPerSide = getBlocksPerSide(matrix.getSize());

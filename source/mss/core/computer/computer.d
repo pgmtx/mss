@@ -89,6 +89,11 @@ class Computer
         _memory.free(name);
     }
 
+    void copyMatrix(const string source, const string destination)
+    {
+        _memory.storeMatrix(destination, _memory.read(source).copy());
+    }
+
     Block loadBlock(const string name, BlockPosition position)
     {
         // scope (success) exécute ses instructions si aucune exception n'est
