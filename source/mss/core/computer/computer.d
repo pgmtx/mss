@@ -26,13 +26,16 @@ class Computer
         auto matrices = new Matrix[inputs.length];
         foreach (i, input; inputs)
         {
-            immutable size = input.getSize();
             immutable name = input.getName();
             matrices[i] = _inputManager.acquire(input);
-            _logRecord(acquisition(input.getMode(), size), "Acquisition de " ~ name);
+            _logRecord(acquisition(input.getMode(), input.getSize()), "Acquisition de " ~ name);
+        }
 
+        foreach (i, input; inputs)
+        {
+            immutable name = input.getName();
             _memory.storeMatrix(name, matrices[i]);
-            _logRecord(storeMatrix(size), "Stockage de " ~ name);
+            _logRecord(storeMatrix(input.getSize()), "Stockage de " ~ name);
         }
     }
 
@@ -65,10 +68,11 @@ class Computer
 
         immutable entries = computer.getLog().getEntries();
         assert(entries.map!(x => x.action).equal([
-            Action.inManualCsv2, Action.memStoreMatrix2, Action.inRandom4,
+            Action.inManualCsv2, Action.inRandom4, Action.memStoreMatrix2,
             Action.memStoreMatrix4
         ]));
-        assert(entries.map!(x => x.total).equal([2, 5, 7, 10]));
+
+        assert(entries.map!(x => x.total).equal([2, 4, 7, 10]));
         assert(computer.readMatrix("A").getBlock(BlockPosition(0, 0)) == Block(1, 2, 3, 4));
         assert(computer.readMatrix("B").getRowsCount() == 4);
     }
