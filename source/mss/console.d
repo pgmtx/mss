@@ -4,6 +4,7 @@ import mss.core;
 import mss.execution;
 import mss.impl : StandardComponentFactory;
 import mss.session;
+import std.file : write;
 import std.format : format;
 import std.process : spawnShell, wait;
 
@@ -164,8 +165,8 @@ private void managePlanSteps(InputManager input, OutputController output, TestPl
 
 }
 
-void executePlan(InputManager input, OutputController output,
-        StandardComponentFactory factory, TestPlan[] plans, ref RunResult[] results)
+void executePlan(InputManager input, OutputController output, StandardComponentFactory factory,
+        TestPlan[] plans, const(ComputerModel)[] computers, ref RunResult[] results)
 {
     if (plans.length == 0)
     {
@@ -176,9 +177,13 @@ void executePlan(InputManager input, OutputController output,
     listPlans(output, plans);
     const planIndex = input.readInt("Plan a executer : ", 1, cast(int) plans.length) - 1;
 
-    output.showMessage("Ordinateur : 1. ORD1  2. ORD2  3. ORD3\n");
-    const modelChoice = input.readInt("Choix : ", 1, 3);
-    const model = selectModel(modelChoice);
+    output.showMessage("Ordinateurs disponibles :\n");
+    foreach (i, computer; computers)
+    {
+        output.showMessage(format("%d. %s\n", i + 1, computer.describe()));
+    }
+    const modelChoice = input.readInt("Choix : ", 1, cast(int) computers.length);
+    const model = computers[modelChoice - 1];
 
     try
     {
@@ -323,4 +328,166 @@ string statusName(RunStatus status)
     case RunStatus.incomplete:
         return "incomplete";
     }
+}
+
+void createComputer(InputManager input, OutputController output,
+        ref const(ComputerModel)[] computers)
+{
+    const name = input.readLine("Nom de l'ordinateur : ");
+    if (name.length == 0)
+    {
+        output.showMessage("Le nom ne peut pas etre vide.\n");
+        return;
+    }
+
+    try
+    {
+        const processingUnit = createCustomComponent(input, name ~ "-UT",
+                ComponentCategory.processingUnit);
+        const memory = createCustomComponent(input, name ~ "-MEM", ComponentCategory.memory);
+        const inputManagerModel = createCustomComponent(input, name ~ "-ENT",
+                ComponentCategory.inputManager);
+        const outputControllerModel = createCustomComponent(input,
+                name ~ "-SOR", ComponentCategory.outputController);
+
+        computers ~= new ComputerModel(name, processingUnit, memory,
+                inputManagerModel, outputControllerModel, false);
+        output.showMessage("Ordinateur ajoute.\n");
+    }
+    catch (MssException e)
+    {
+        output.showError(e);
+    }
+}
+
+ComponentModel createCustomComponent(InputManager input, const string name,
+        ComponentCategory category)
+{
+    int[Action] weights;
+    Action[] actions;
+
+    final switch (category)
+    {
+    case ComponentCategory.processingUnit:
+        actions = [
+            Action.puAdd, Action.puSubstract, Action.puMultiply, Action.puSwap,
+            Action.puSum
+        ];
+        break;
+    case ComponentCategory.memory:
+        actions = [
+            Action.memLoadBlock, Action.memWriteBlock, Action.memStoreMatrix2,
+            Action.memStoreMatrix4, Action.memStoreMatrix8,
+            Action.memStoreMatrix16
+        ];
+        break;
+    case ComponentCategory.inputManager:
+        actions = [
+            Action.inManualCsv2, Action.inManualCsv4, Action.inManualCsv8,
+            Action.inManualCsv16, Action.inRandom2, Action.inRandom4,
+            Action.inRandom8, Action.inRandom16
+        ];
+        break;
+    case ComponentCategory.outputController:
+        actions = [
+            Action.outTraceStep, Action.outMatrix2, Action.outMatrix4,
+            Action.outMatrix8, Action.outMatrix16, Action.outScalar
+        ];
+        break;
+    }
+
+    foreach (action; actions)
+    {
+        weights[action] = input.readInt(format("Poids %s : ", action),
+                WeightTable.minWeight, WeightTable.maxWeight);
+    }
+    return new ComponentModel(name, new WeightTable(category, weights), false);
+}
+
+void redrawRandomMatrices(InputManager input, OutputController output, TestPlan[] plans)
+{
+    if (plans.length == 0)
+    {
+        output.showMessage("Aucun plan.\n");
+        return;
+    }
+    listPlans(output, plans);
+    const index = input.readInt("Plan a redessiner : ", 1, cast(int) plans.length) - 1;
+    plans[index].redraw();
+    output.showMessage("Matrices aleatoires relancees; plan passe en brouillon.\n");
+}
+
+void copyPlan(InputManager input, OutputController output, ref TestPlan[] plans)
+{
+    if (plans.length == 0)
+    {
+        output.showMessage("Aucun plan.\n");
+        return;
+    }
+    listPlans(output, plans);
+    const index = input.readInt("Plan a dupliquer : ", 1, cast(int) plans.length) - 1;
+    const name = input.readLine("Nom de la copie : ");
+    if (name.length == 0)
+    {
+        output.showMessage("Le nom ne peut pas etre vide.\n");
+        return;
+    }
+    plans ~= plans[index].copyAs(name);
+    output.showMessage("Plan duplique.\n");
+}
+
+void exportResult(InputManager input, OutputController output, RunResult[] results)
+{
+    if (results.length == 0)
+    {
+        output.showMessage("Aucun resultat.\n");
+        return;
+    }
+    foreach (i, result; results)
+    {
+        output.showMessage(format("%d. %s / %s / revision %d\n", i + 1,
+                result.getPlanName(), result.getComputerName(), result.getPlanRevision()));
+    }
+    const index = input.readInt("Execution : ", 1, cast(int) results.length) - 1;
+    immutable path = input.readLine("Fichier (mss-bilan.txt) : ");
+
+    immutable report = buildReport(results[index]);
+    output.showMessage(report);
+    try
+    {
+        write(path.length == 0 ? "mss-bilan.txt" : path, report);
+        output.showMessage("\nBilan exporte.\n");
+    }
+    catch (Exception)
+    {
+        output.showMessage("\nImpossible d'exporter le bilan.\n");
+    }
+}
+
+string buildReport(const RunResult result)
+{
+    import std.conv : to;
+
+    string report = "BILAN D'EXECUTION MSS\n";
+    report ~= "Plan : " ~ result.getPlanName() ~ "\n";
+    report ~= "Revision : " ~ to!string(result.getPlanRevision()) ~ "\n";
+    report ~= "Ordinateur : " ~ result.getComputerName() ~ "\n";
+    report ~= "Statut : " ~ statusName(result.getStatus()) ~ "\n";
+    report ~= "Derniere etape : " ~ to!string(result.getLastCompletedStep()) ~ "\n\n";
+    report ~= "TRACE :\n";
+
+    foreach (entry; result.getLog().getEntries())
+    {
+        report ~= format("#%d [%s] %s | poids %d | cumul %d\n", entry.number,
+                entry.component, entry.context, entry.weight, entry.total);
+    }
+
+    report ~= "\nSOUSTOTAUX :\n";
+    foreach (subtotal; result.getLog().subtotals())
+    {
+        report ~= format("[%s] %s | %d x %d | %d\n", subtotal.component,
+                to!string(subtotal.action), subtotal.count, subtotal.unitWeight, subtotal.amount);
+    }
+    report ~= "\nPOIDS TOTAL : " ~ to!string(result.getLog().getTotal()) ~ "\n";
+    return report;
 }

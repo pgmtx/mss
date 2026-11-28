@@ -40,10 +40,10 @@ class ComputerModel
         return _predefined;
     }
 
-    string describe() pure nothrow
+    string describe() const pure nothrow
     {
-        // placeholder
-        return "";
+        return _name ~ " (UT:" ~ _processingUnit.name ~ ", MEM:" ~ _memory.name
+            ~ ", ENT:" ~ _inputManager.name ~ ", SOR:" ~ _outputController.name ~ ")";
     }
 
 private:

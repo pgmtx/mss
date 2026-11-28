@@ -132,6 +132,6 @@ shared static this()
     ]);
 
     ord1 = new ComputerModel("ORD1", ut1, mem1, ent1, sor1, true);
-    ord2 = new ComputerModel("ORD2", ut2, mem1, ent1, sor1, true);
-    ord3 = new ComputerModel("ORD3", ut3, mem1, ent1, sor1, true);
+    ord2 = new ComputerModel("ORD2", ut2, mem2, ent2, sor2, true);
+    ord3 = new ComputerModel("ORD3", ut3, mem3, ent3, sor3, true);
 }
