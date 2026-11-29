@@ -17,11 +17,13 @@ void main()
     RunResult[] results;
     const(ComputerModel)[] computers = [ord1, ord2, ord3];
 
-    output.showMessage("=== MSS ===\n");
+    output.showMessage("========= MSS =========\n");
 
     bool quit = false;
     while (!quit)
     {
+        output.showMessage("-----------------------\n");
+        output.showMessage("Choisissez une option :\n");
         output.showMessage("1. Creer un plan\n");
         output.showMessage("2. Lister les plans\n");
         output.showMessage("3. Executer un plan\n");

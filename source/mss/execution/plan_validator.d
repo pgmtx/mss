@@ -1,6 +1,6 @@
 module mss.execution.plan_validator;
 
-import mss.core.error : InvalidPlanException;
+import mss.core.error : DuplicateNameException, InvalidPlanException;
 import mss.core.matrix : MatrixSize, Matrix;
 import mss.execution.operation_type : OperationType, getArity, getResultKind;
 import mss.execution.result_kind;
@@ -27,7 +27,7 @@ class PlanValidator
         {
             immutable name = input.getName();
             enforce(name.length > 0, InvalidPlanException.invalidEntriesKind());
-            enforce((name in knownTypes) is null, InvalidPlanException.invalidEntriesKind());
+            enforce((name in knownTypes) is null, new DuplicateNameException(name));
 
             knownTypes[name] = ResultKind.matrix;
             matrixSizes[name] = input.getSize();
@@ -57,7 +57,7 @@ class PlanValidator
 
             immutable resultName = step.getResultName();
             enforce(resultName.length > 0, InvalidPlanException.invalidEntriesKind());
-            enforce((resultName in knownTypes) is null, InvalidPlanException.invalidEntriesKind());
+            enforce((resultName in knownTypes) is null, new DuplicateNameException(resultName));
 
             immutable resultKind = getResultKind(operation);
             if (step.hasReference())

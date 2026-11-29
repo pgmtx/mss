@@ -116,6 +116,8 @@ private string[] generateMatrices(InputManager input, OutputController output, T
 private void managePlanSteps(InputManager input, OutputController output,
         TestPlan plan, const string[] matrixNames)
 {
+    string[] usedNames = matrixNames.dup;
+    string[] availableMatrixNames = matrixNames.dup;
     bool addAnotherStep = true;
     int position = 1;
 
@@ -124,57 +126,45 @@ private void managePlanSteps(InputManager input, OutputController output,
         output.showMessage(
                 "\nOperation : 1. Addition  2. Soustraction  3. Multiplication\n"
                 ~ "            4. Rotation  5. Somme\n");
+
         const operationChoice = input.readInt("Choix : ", 1, 5);
-
-        OperationType operation;
-        switch (operationChoice)
-        {
-        case 1:
-            operation = OperationType.addition;
-            break;
-        case 2:
-            operation = OperationType.substraction;
-            break;
-        case 3:
-            operation = OperationType.multiplication;
-            break;
-        case 4:
-            operation = OperationType.rotation;
-            break;
-        default:
-            operation = OperationType.sum;
-            break;
-        }
-
-        string[] inputNames;
+        const operation = cast(OperationType) operationChoice;
         const arity = getArity(operation);
+        string[] inputNames;
 
         if (arity == 1)
         {
             inputNames ~= getMatrixName(input, output,
-                    "Nom de la matrice d'entree : ", matrixNames);
+                    "Nom de la matrice d'entree : ", availableMatrixNames);
         }
         else
         {
             inputNames ~= getMatrixName(input, output,
-                    "Nom de la premiere matrice d'entree : ", matrixNames);
+                    "Nom de la premiere matrice d'entree : ", availableMatrixNames);
             inputNames ~= getMatrixName(input, output,
-                    "Nom de la seconde matrice d'entree : ", matrixNames);
+                    "Nom de la seconde matrice d'entree : ", availableMatrixNames);
         }
 
         string resultName;
         while (resultName == "")
         {
             resultName = input.readLine("Nom du resultat : ");
-            if (matrixNames.canFind(resultName))
+            if (usedNames.canFind(resultName))
             {
                 output.showMessage("La matrice " ~ resultName ~ " existe deja\n");
                 resultName = "";
             }
         }
-        plan.addStep(new PlanStep(position, operation, inputNames, resultName));
-        ++position;
 
+        plan.addStep(new PlanStep(position, operation, inputNames, resultName));
+        usedNames ~= resultName;
+
+        if (getResultKind(operation) == ResultKind.matrix)
+        {
+            availableMatrixNames ~= resultName;
+        }
+
+        ++position;
         addAnotherStep = input.readInt("Ajouter une autre etape ? 1. Oui  0. Non : ", 0, 1) == 1;
     }
 }

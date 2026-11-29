@@ -4,11 +4,11 @@ import mss.execution.result_kind;
 
 enum OperationType
 {
-    addition,
-    substraction,
-    multiplication,
-    rotation,
-    sum
+    addition = 1,
+    substraction = 2,
+    multiplication = 3,
+    rotation = 4,
+    sum = 5
 }
 
 int getArity(OperationType type)
