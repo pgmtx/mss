@@ -62,27 +62,49 @@ class TestPlan
     void redraw()
     {
         InputMatrix[] inputs;
+        bool redrawn = false;
+
         foreach (input; _inputs)
         {
-            if (input.getMode() == AcquisitionMode.random)
-            {
-                immutable size = input.getSize();
-                auto values = new long[][](size, size);
-                foreach (ref row; values)
-                {
-                    foreach (ref value; row)
-                    {
-                        value = uniform(MatrixRules.minValue, MatrixRules.maxValue + 1);
-                    }
-                }
-                inputs ~= input.withValues(Matrix.of(values));
-            }
-            else
+            if (input.getMode() != AcquisitionMode.random)
             {
                 inputs ~= input;
+                continue;
             }
+
+            immutable size = input.getSize();
+            auto values = new long[][](size, size);
+            foreach (ref row; values)
+            {
+                foreach (ref value; row)
+                {
+                    value = uniform(MatrixRules.minValue, MatrixRules.maxValue + 1);
+                }
+            }
+            inputs ~= input.withValues(Matrix.of(values));
+            redrawn = true;
         }
+
         _inputs = inputs;
+
+        if (redrawn)
+        {
+            // On modifie les références des étapes
+            PlanStep[] steps;
+            foreach (step; _steps)
+            {
+                // dfmt off
+                steps ~= new PlanStep(
+                    step.getPosition(),
+                    step.getOperation(),
+                    step.getInputNames(),
+                    step.getResultName()
+                );
+                // dfmt on
+            }
+            _steps = steps;
+        }
+
         touch();
     }
 

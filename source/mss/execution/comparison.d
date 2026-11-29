@@ -17,7 +17,7 @@ struct Comparison
         size_t[] order;
         foreach (i, result; _results)
         {
-            if (result.getStatus() != RunStatus.incomplete)
+            if (result.getStatus() == RunStatus.done)
             {
                 order ~= i;
             }
