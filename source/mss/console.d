@@ -285,15 +285,35 @@ void compareResults(InputManager input, OutputController output, RunResult[] res
             1, cast(int) results.length) - 1;
 
     const reference = results[selected];
+    if (reference.getStatus() != RunStatus.done)
+    {
+        output.showMessage("L'execution selectionnee ne peut pas servir de reference.\n");
+        return;
+    }
+
     RunResult[] comparable;
 
     foreach (result; results)
     {
-        if (result.getPlanName() == reference.getPlanName()
-                && result.getPlanRevision() == reference.getPlanRevision())
+        if (!(result.getPlanName() == reference.getPlanName()
+                && result.getPlanRevision() == reference.getPlanRevision()
+                && result.getStatus() == RunStatus.done))
         {
-            comparable ~= result;
+            continue;
         }
+
+        if (!reference.outputsMatch(result))
+        {
+            // dfmt off
+            output.showMessage(format(
+                "%s : sorties non concordantes; execution exclue du classement.\n",
+                result.getComputerName()
+            ));
+            // dfmt on
+            continue;
+        }
+
+        comparable ~= result;
     }
 
     if (comparable.length < 2)

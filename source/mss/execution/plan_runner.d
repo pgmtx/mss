@@ -27,6 +27,7 @@ class PlanRunner
 
         int lastCompletedStep = -1;
         bool compliant = true;
+        StepOutput[] outputs;
 
         try
         {
@@ -43,24 +44,29 @@ class PlanRunner
                     const result = add(computer,
                             names[0], names[1], resultName);
                     compliant = _matches(step, result) && compliant;
+                    outputs ~= StepOutput(step.getPosition(), resultName, result);
                     break;
                 case OperationType.substraction:
                     const result = substract(computer,
                             names[0], names[1], resultName);
                     compliant = _matches(step, result) && compliant;
+                    outputs ~= StepOutput(step.getPosition(), resultName, result);
                     break;
                 case OperationType.multiplication:
                     const result = multiply(computer,
                             names[0], names[1], resultName);
                     compliant = _matches(step, result) && compliant;
+                    outputs ~= StepOutput(step.getPosition(), resultName, result);
                     break;
                 case OperationType.rotation:
                     const result = rotate(computer, names[0], resultName);
                     compliant = _matches(step, result) && compliant;
+                    outputs ~= StepOutput(step.getPosition(), resultName, result);
                     break;
                 case OperationType.sum:
                     const result = sum(computer, names[0], resultName);
                     compliant = _matches(step, result) && compliant;
+                    outputs ~= StepOutput(step.getPosition(), resultName, result);
                     computer.showScalar(resultName, result);
                     break;
                 }
@@ -83,7 +89,8 @@ class PlanRunner
                 RunStatus.incomplete,
                 computer.getLog(),
                 lastCompletedStep,
-                e
+                e,
+                outputs
             );
             // dfmt on
         }
@@ -95,7 +102,8 @@ class PlanRunner
             plan.getRevision(),
             compliant ? RunStatus.done : RunStatus.nonCompliant,
             computer.getLog(),
-            lastCompletedStep
+            lastCompletedStep,
+            outputs
         );
         // dfmt on
     }
