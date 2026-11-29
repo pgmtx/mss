@@ -98,6 +98,7 @@ private string[] generateMatrices(InputManager input, OutputController output, T
                 mode = AcquisitionMode.random;
                 source = "aleatoire";
                 matrix = input.generateRandom(size);
+                output.showMatrix(matrixName, matrix);
             }
         }
 

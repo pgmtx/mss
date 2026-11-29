@@ -2,11 +2,9 @@ module mss.execution.plan_step;
 
 import mss.core.matrix : InputMatrix, Matrix;
 import mss.execution.operation_type;
-import mss.execution.result_kind;
+import mss.execution.result_value;
 import mss.execution.test_plan;
-
 import optional : Optional, some, none;
-import either : Either;
 
 const class PlanStep
 {
@@ -26,7 +24,7 @@ const class PlanStep
         _operation = operation;
         _inputNames = inputNames;
         _resultName = resultName;
-        _expectedValue = some(Either!(Matrix, long)(expectedMatrix));
+        _expectedValue = some(ResultValue(expectedMatrix));
     }
 
     this(int position, OperationType operation, const string[] inputNames,
@@ -36,7 +34,7 @@ const class PlanStep
         _operation = operation;
         _inputNames = inputNames;
         _resultName = resultName;
-        _expectedValue = some(Either!(Matrix, long)(expectedScalar));
+        _expectedValue = some(ResultValue(expectedScalar));
     }
 
     bool hasReference() const pure nothrow
@@ -64,7 +62,7 @@ const class PlanStep
         return _resultName;
     }
 
-    const(Optional!(Either!(Matrix, long))) getExpectedValue() const pure nothrow
+    const(Optional!(ResultValue)) getExpectedValue() const pure nothrow
     {
         return _expectedValue;
     }
@@ -76,9 +74,7 @@ private:
     string _resultName;
 
     // On utilise Optional car la valeur de référence est facultative.
-    // Either assure que l'on utilise un seul type.
-    // Cela évite aussi les valeurs invalides.
-    Optional!(Either!(Matrix, long)) _expectedValue;
+    Optional!(ResultValue) _expectedValue;
 }
 
 unittest

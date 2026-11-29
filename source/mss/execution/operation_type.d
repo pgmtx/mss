@@ -1,6 +1,6 @@
 module mss.execution.operation_type;
 
-import mss.execution.result_kind;
+import mss.execution.result_value;
 
 enum OperationType
 {

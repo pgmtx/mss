@@ -1,6 +1,5 @@
 module mss.execution.plan_runner;
 
-import either : isLeft, isRight, when;
 import mss.core.component : ComponentFactory;
 import mss.core.computer : Computer, ComputerModel;
 import mss.core.error : MssException;
@@ -116,17 +115,13 @@ private:
             return true;
         }
 
-        auto expected = step.getExpectedValue();
-        if (!isLeft(expected.front))
+        auto expected = step.getExpectedValue().front;
+        if (!expected.isMatrix())
         {
             return false;
         }
 
-        bool matches = false;
-        expected.front.when((const Matrix reference) {
-            matches = actual == reference;
-        });
-        return matches;
+        return actual == expected.getMatrix();
     }
 
     static bool _matches(PlanStep step, long actual)
@@ -136,14 +131,12 @@ private:
             return true;
         }
 
-        auto expected = step.getExpectedValue();
-        if (!isRight(expected.front))
+        auto expected = step.getExpectedValue().front;
+        if (!expected.isInteger())
         {
             return false;
         }
 
-        bool matches;
-        expected.front.when((long reference) { matches = actual == reference; });
-        return matches;
+        return actual == expected.getInteger();
     }
 }

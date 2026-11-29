@@ -3,10 +3,8 @@ module mss.execution.plan_validator;
 import mss.core.error : DuplicateNameException, InvalidPlanException;
 import mss.core.matrix : MatrixSize, Matrix;
 import mss.execution.operation_type : OperationType, getArity, getResultKind;
-import mss.execution.result_kind;
+import mss.execution.result_value;
 import mss.execution.test_plan;
-
-import either : isLeft, when;
 import std.exception : enforce;
 import std.file;
 
@@ -62,14 +60,14 @@ class PlanValidator
             immutable resultKind = getResultKind(operation);
             if (step.hasReference())
             {
-                auto expected = step.getExpectedValue();
-                immutable isReferenceMatrix = isLeft(expected.front);
-                enforce(isReferenceMatrix == (resultKind == ResultKind.matrix),
-                        InvalidPlanException.invalidEntriesKind());
-                expected.front.when((const Matrix matrix) {
-                    enforce(matrix.getSize() == matrixSizes[inputNames[0]],
-                        InvalidPlanException.incompatibleDimensions());
-                });
+                auto expected = step.getExpectedValue().front;
+                enforce(expected.getKind() == resultKind, InvalidPlanException.invalidEntriesKind());
+
+                if (expected.isMatrix())
+                {
+                    enforce(expected.getMatrix().getSize() == matrixSizes[inputNames[0]],
+                            InvalidPlanException.incompatibleDimensions());
+                }
             }
 
             knownTypes[resultName] = resultKind;

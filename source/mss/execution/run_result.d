@@ -4,6 +4,7 @@ import mss.core.trace : ExecutionLog;
 import mss.core.error : MssException;
 import mss.core.matrix : Matrix;
 import mss.execution.run_status;
+import mss.execution.result_value;
 import optional : Optional;
 
 struct RunResult
@@ -33,7 +34,7 @@ struct RunResult
         _outputs = outputs.dup;
     }
 
-    bool outputsMatch(const RunResult other) const nothrow
+    bool outputsMatch(const RunResult other) const
     {
         import std.algorithm : all, map;
         import std.range : zip;
@@ -45,7 +46,7 @@ struct RunResult
 
         // dfmt off
         return zip(_outputs, other._outputs)
-            .map!(a => a[0].matches(a[1]))
+            .map!(a => a[0] == a[1])
             .all!();
         // dfmt on
     }
@@ -97,42 +98,18 @@ struct StepOutput
     {
         _position = position;
         _resultName = resultName;
-        _kind = StepOutputKind.matrix;
-        _matrix = value.copy();
+        _result = ResultValue(value.copy());
     }
 
     this(int position, const string resultName, long value)
     {
         _position = position;
         _resultName = resultName;
-        _kind = StepOutputKind.scalar;
-        _scalar = value;
-    }
-
-    bool matches(const StepOutput other) const nothrow
-    {
-        if (_position != other._position || _resultName != other._resultName || _kind != other
-                ._kind)
-        {
-            return false;
-        }
-        if (_kind == StepOutputKind.matrix)
-        {
-            return _matrix == other._matrix;
-        }
-        return _scalar == other._scalar;
+        _result = ResultValue(value);
     }
 
 private:
     int _position;
     string _resultName;
-    StepOutputKind _kind;
-    Matrix _matrix;
-    long _scalar;
-}
-
-enum StepOutputKind
-{
-    matrix,
-    scalar
+    ResultValue _result;
 }
