@@ -65,6 +65,19 @@ const(Matrix) multiply(Computer computer, const string firstName,
     }
 
     computer.allocate(resultName, size);
+
+    if (blocksPerSide == 1)
+    {
+        foreach (position; positions)
+        {
+            immutable left = computer.loadBlock(firstName, position);
+            immutable right = computer.loadBlock(secondName, position);
+            immutable product = computer.multiply(left, right);
+            computer.writeBlock(resultName, position, product);
+        }
+        return computer.readMatrix(resultName);
+    }
+
     foreach (k; 0 .. blocksPerSide)
     {
         string tempName = format("__mss_multiply_%s_%d", resultName, k);
@@ -90,13 +103,18 @@ const(Matrix) multiply(Computer computer, const string firstName,
 
     foreach (position; positions)
     {
-        Block acc;
-        foreach (k, tempName; temporaryNames)
-        {
-            immutable product = computer.loadBlock(tempName, position);
-            acc = (k != 0) ? computer.add(acc, product) : product;
-        }
+        immutable firstProduct = computer.loadBlock(temporaryNames[0], position);
+        immutable secondProduct = computer.loadBlock(temporaryNames[1], position);
+        auto acc = computer.add(firstProduct, secondProduct);
         computer.writeBlock(resultName, position, acc);
+
+        foreach (k; 2 .. blocksPerSide)
+        {
+            immutable partial = computer.loadBlock(resultName, position);
+            immutable product = computer.loadBlock(temporaryNames[k], position);
+            acc = computer.add(partial, product);
+            computer.writeBlock(resultName, position, acc);
+        }
     }
 
     return computer.readMatrix(resultName);
@@ -179,18 +197,49 @@ unittest
 
 long sum(Computer computer, const string matrixName, const string resultName)
 {
-    const matrix = computer.readMatrix(matrixName);
-    long total = 0;
+    import std.format : format;
 
-    foreach (position; matrix.getBlockPositions())
+    const matrix = computer.readMatrix(matrixName);
+    const positions = matrix.getBlockPositions();
+
+    string temporaryName = format("__mss_sum_%s", resultName);
+    size_t suffix = 0;
+
+    while (computer.containsMatrix(temporaryName))
+    {
+        temporaryName = format("__mss_sum_%s_%d", resultName, suffix);
+        ++suffix;
+    }
+
+    computer.allocate(temporaryName, matrix.getSize());
+    scope (exit)
+    {
+        computer.free(temporaryName);
+    }
+
+    Block firstPartial;
+    foreach (i, position; positions)
     {
         immutable block = computer.loadBlock(matrixName, position);
         immutable blockResult = computer.sum(block);
-        total = computer.add(Block(total, 0, 0, 0), blockResult).topLeft;
+        computer.writeBlock(temporaryName, position, blockResult);
+
+        if (i == 0)
+        {
+            firstPartial = blockResult;
+        }
     }
 
-    computer.showScalar(resultName, total);
-    return total;
+    auto total = firstPartial;
+    foreach (i; 1 .. positions.length)
+    {
+        immutable previous = computer.loadBlock(temporaryName, positions[0]);
+        immutable next = computer.loadBlock(temporaryName, positions[i]);
+        total = computer.add(previous, next);
+        computer.writeBlock(temporaryName, positions[0], total);
+    }
+
+    return total.topLeft;
 }
 
 unittest
