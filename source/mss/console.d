@@ -62,6 +62,7 @@ private string[] generateMatrices(InputManager input, OutputController output, T
             mode = AcquisitionMode.csv;
             source = input.readLine("Chemin du fichier CSV : ");
             matrix = input.readCsv(source);
+            output.showMatrix(matrixName, matrix);
         }
         else
         {

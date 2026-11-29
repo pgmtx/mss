@@ -4,6 +4,7 @@ import mss.core.component : InputManager;
 import mss.core.error : MssException;
 import mss.core.matrix;
 import mss.core.weight : ComponentModel;
+import std.conv : ConvException, to;
 import std.stdio : readfln, write, writeln;
 
 class ConsoleInputManager : InputManager
@@ -35,8 +36,6 @@ class ConsoleInputManager : InputManager
 
     override int readInt(const string prompt, int min, int max)
     {
-        import std.conv : ConvException;
-
         int result;
         while (true)
         {
@@ -63,35 +62,59 @@ class ConsoleInputManager : InputManager
     override Matrix readCsv(const string path)
     {
         import mss.core.error : UnreadableFileException;
-        import std.algorithm : map;
+        import std.algorithm : map, canFind;
         import std.array : array;
         import std.csv : CSVException, csvReader;
+        import std.exception : enforce;
         import std.file : FileException, readText;
+        import std.string : split, splitLines, strip;
 
-        long[][] values;
+        string content;
         try
         {
-            immutable content = readText(path);
-            values = csvReader!long(content).map!(r => r.array).array;
-            foreach (row; values)
-            {
-                foreach (value; row)
-                {
-                    MatrixRules.checkValue(value);
-                }
-            }
+            content = readText(path);
         }
         catch (FileException)
         {
             throw new UnreadableFileException("impossible de lire le fichier " ~ path);
         }
-        catch (CSVException)
+
+        // On retire le BOM (Byte Mark Order)
+        if (content.length >= 3 && content[0 .. 3] == "\xEF\xBB\xBF")
         {
-            throw new UnreadableFileException("impossible d'analyser le fichier " ~ path);
+            content = content[3 .. $];
         }
 
-        auto result = Matrix.of(values);
-        return result;
+        enforce!UnreadableFileException(!content.canFind('"'),
+                "des guillemets ont été trouvés dans le fichier " ~ path);
+
+        long[][] values;
+        foreach (line; content.splitLines)
+        {
+            long[] row;
+            foreach (field; line.split(","))
+            {
+                immutable token = field.strip();
+                enforce!UnreadableFileException(token != "",
+                        "impossible d'analyser le fichier " ~ path);
+
+                long value;
+                try
+                {
+                    value = to!long(token);
+                }
+                catch (ConvException)
+                {
+                    throw new UnreadableFileException("impossible d'analyser le fichier " ~ path);
+                }
+
+                MatrixRules.checkValue(value);
+                row ~= value;
+            }
+            values ~= row;
+        }
+
+        return Matrix.of(values);
     }
 
     override Matrix enterMatrix(const string name, MatrixSize size)
